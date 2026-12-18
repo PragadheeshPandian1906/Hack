@@ -1,227 +1,446 @@
-# ScholarAI Project Status Report
+# ScholarAI - Project Status Report
 
-**Report date:** December 18, 2026
+**Report date:** December 18, 2026  
+**Workspace:** `D:\Hack`
 
-## 1. Project Overview
+## 1. Project Summary
 
-ScholarAI is a mobile-first scholarship eligibility and application platform structured as a three-part workspace:
+ScholarAI is an Expo/React Native scholarship platform organized as:
 
-- **Frontend:** React Native with Expo and Expo Router
-- **Backend:** Node.js/Express and Supabase
-- **ML:** Python/FastAPI transparent recommendation service
+```text
+D:\Hack
+├── frontend/   React Native + Expo Router + Supabase client
+├── backend/    Express API + Supabase SQL/RLS/Storage + Gemini integration
+├── ml/         FastAPI weighted recommendation service
+└── README.md
+```
 
-The repository has been initialized and an initial end-to-end MVP shell is available. The frontend is primarily implemented as functional demo flows, while Supabase and AI operations require project credentials and migration setup.
+The project is an MVP-integrated prototype. Authentication, role routing, profile persistence, scholarship discovery, document storage, applications, admin CRUD, chatbot retrieval, and recommendations are implemented in source code. Supabase deployment and live end-to-end account testing remain required.
 
-## 2. Completed Work
+## 2. Frontend Implementation
 
-### Frontend
+### Authentication and session handling
 
-- Created an Expo TypeScript project in `frontend/`.
-- Configured Expo Router.
-- Added web support for React Native Web.
-- Added Expo document picker and image picker dependencies.
-- Added AsyncStorage-compatible Supabase session storage.
-- Added Lucide icons and Expo Linear Gradient.
-- Added `@expo/ngrok` for Expo tunnel mode.
-- Created authentication screens:
-  - Login
-  - Student registration
-  - Forgot password
-- Added student routes:
-  - Dashboard
-  - Scholarship discovery
-  - Application tracking
-  - Document management
-  - Profile management
-  - AI chatbot
-- Added a basic admin dashboard route.
-- Implemented demo student data and scholarship records.
-- Implemented profile form validation, document selection, scholarship filtering, application-status filtering, and chatbot UI interactions.
-- Configured bottom-tab student navigation.
-- Added web dependencies and successfully resolved the earlier React Native Web bundle error.
+Implemented:
 
-### Supabase and Database
+- Student login
+- Student registration
+- Forgot-password screen
+- Separate administrator login
+- Persistent Supabase session storage
+- Automatic session restoration
+- Auth state subscriptions
+- Student/admin route guards
+- Logout from the student profile screen
 
-- Created an initial PostgreSQL migration.
-- Created profile and student detail tables.
-- Created scholarships, documents, applications, application documents, saved scholarships, chat messages, and notifications tables.
-- Added foreign keys, uniqueness constraints, status types, verification types, and indexes.
-- Added Row Level Security to all sensitive tables.
-- Added separate policy access for students and admin users.
-- Added a private `student-documents` Storage bucket.
-- Added Storage access rules based on the authenticated user's folder.
-- Added seed records for three example scholarships.
-- Added an Edge Function implementation for grounded scholarship chat.
+Relevant files:
 
-### Backend
+- `frontend/app/(auth)/login.tsx`
+- `frontend/app/(auth)/register.tsx`
+- `frontend/app/(auth)/forgot-password.tsx`
+- `frontend/app/(auth)/admin-login.tsx`
+- `frontend/hooks/useSession.tsx`
+- `frontend/services/auth.service.ts`
+- `frontend/services/supabase.ts`
 
-- Initialized a TypeScript Express API.
-- Added:
-  - `GET /health`
-  - `GET /scholarships`
-  - `GET /admin/stats`
-  - `POST /chat`
-- Added Supabase service-role integration for server operations.
-- Added a Gemini API integration that remains server-side.
-- Added a local fallback response for missing Gemini credentials.
-- Added backend environment variable examples.
-- Added support for CORS and JSON request bodies.
+The dashboard and route layouts now load the authenticated profile instead of using a random or hardcoded student name.
 
-### Recommendation ML
+### Student screens
 
-- Created a FastAPI recommendation service.
-- Added mandatory eligibility filtering.
-- Added weighted transparent scoring for:
-  - Academic relevance
-  - Financial relevance
-  - Course relevance
-  - Location relevance
-  - Interest relevance
-- Added score explanation factors.
-- Added an endpoint for recommendations.
-- Added a health endpoint.
+Implemented:
 
-### Documentation and Environment
+- Dashboard
+- Scholarship discovery
+- Applications
+- Documents
+- Profile
+- Chatbot
+- Bottom-tab navigation
 
-- Created the root setup guide in `README.md`.
-- Created `.env.example` files for frontend and backend.
-- Added tunnel and Expo-run instructions.
-- Added a private `.env` for local frontend configuration.
+Relevant files:
 
-## 3. Verification Results
+- `frontend/app/(student)/index.tsx`
+- `frontend/app/(student)/discover.tsx`
+- `frontend/app/(student)/applications.tsx`
+- `frontend/app/(student)/documents.tsx`
+- `frontend/app/(student)/profile.tsx`
+- `frontend/app/(student)/chatbot.tsx`
+
+### Profile management
+
+The profile screen is connected to `profiles` and `student_details` and supports:
+
+- Full name
+- Phone
+- Gender:
+  - Female
+  - Male
+  - Transgender
+  - Prefer not to say
+  - Other
+- Institution
+- Degree
+- CGPA
+- Annual family income
+
+The student dashboard calculates a basic profile-completion percentage from these fields.
+
+### Scholarship discovery
+
+Discovery now loads active scholarships from Supabase. It supports:
+
+- Name search
+- Category filters
+- Database loading and error states
+- Gender-aware rule eligibility checks
+- Database application draft creation
+- Duplicate prevention through the `(student_id, scholarship_id)` uniqueness constraint
+
+It no longer uses the original mock scholarship array as the primary discovery data source.
+
+### Applications
+
+The applications screen loads actual applications with scholarship names and amounts. Draft applications can be submitted and receive:
+
+- `Submitted` status
+- Submission timestamp
+- Submitted snapshot
+
+### Documents
+
+The document screen is connected to private Supabase Storage:
+
+- PDF/JPG/PNG selection
+- Upload to `student-documents`
+- Metadata insertion into `student_documents`
+- Signed preview URLs
+- Document deletion from Storage and PostgreSQL
+- Verification status display
+
+### Chatbot
+
+The chatbot screen is connected to the Express backend:
+
+- Authenticated chat requests
+- Backend JWT validation
+- Chat history retrieval
+- Clear chat
+- Loading and error states
+- Source list support
+
+The frontend no longer depends on the original local demo answers.
+
+### Admin screens
+
+The admin interface includes:
+
+- Database-derived dashboard counts
+- Scholarship list, search, add, edit, activate/deactivate, and delete
+- Application list
+- Request-document status
+- Approve status
+- Reject status with a rejection reason
+- Role guard preventing students from entering admin routes
+
+## 3. Backend Implementation
+
+Relevant files:
+
+- `backend/src/index.ts`
+- `backend/supabase/migrations/001_initial_schema.sql`
+- `backend/supabase/migrations/002_auth_profile_trigger.sql`
+- `backend/supabase/migrations/003_scholarship_gender_and_history.sql`
+- `backend/supabase/seed.sql`
+- `backend/supabase/functions/scholarship-chat/index.ts`
+
+### Express endpoints
+
+The backend implements:
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/health` | Service health |
+| GET | `/scholarships` | Active scholarship records |
+| GET | `/admin/stats` | Database-derived admin counts |
+| POST | `/chat` | Authenticated RAG chatbot request |
+| GET | `/chat/history` | Authenticated chat history |
+| DELETE | `/chat/history` | Clear authenticated chat history |
+| POST | `/recommendations` | Authenticated recommendation proxy |
+
+The Express chatbot and recommendation endpoints retrieve the JWT from the Authorization header and validate it through Supabase.
+
+Private Supabase credentials remain in backend environment variables. They are not referenced by the frontend.
+
+## 4. Supabase Database
+
+### Tables
+
+The initial migration creates:
+
+- `profiles`
+- `student_details`
+- `scholarships`
+- `student_documents`
+- `applications`
+- `application_documents`
+- `saved_scholarships`
+- `chatbot_messages`
+- `notifications`
+
+Migration 003 additionally creates:
+
+- `application_status_history`
+- `document_verification_results`
+
+### Security
+
+The migrations enable RLS on user and application data. Policies separate student ownership from administrator access.
+
+The private `student-documents` storage bucket and storage path policy are included.
+
+Admin promotion must be performed outside public registration.
+
+### Migration status
+
+Migration files are now intended to be rerunnable:
+
+1. `001_initial_schema.sql`
+   - Creates enum types and core tables.
+   - Drops and recreates project RLS policies.
+   - Uses conditional enum creation.
+
+2. `002_auth_profile_trigger.sql`
+   - Adds the gender column.
+   - Creates a trigger for future `auth.users` registrations.
+   - Backfills existing authentication users into `profiles`.
+   - Creates missing `student_details` rows.
+
+3. `003_scholarship_gender_and_history.sql`
+   - Adds gender eligibility and scholarship verification fields.
+   - Adds application history.
+   - Adds document verification results.
+
+4. `seed.sql`
+   - Contains the curated seed set.
+   - Uses UPSERT behavior and should not delete existing scholarship records.
+
+The exact migration order is:
+
+```text
+001_initial_schema.sql
+002_auth_profile_trigger.sql
+003_scholarship_gender_and_history.sql
+seed.sql
+```
+
+## 5. Authentication and Existing-User Repair
+
+The auth trigger only runs for new authentication users. Existing users such as a user already present before migration 002 require a backfill.
+
+Migration 002 now includes the backfill:
+
+```sql
+insert into public.profiles (id, full_name, email, role)
+select ...
+on conflict (id) do update ...
+
+insert into public.student_details (student_id)
+select au.id
+from auth.users au
+on conflict (student_id) do nothing;
+```
+
+Existing profile roles are not changed by the backfill.
+
+### Administrator setup
+
+For `pazhanivel680@gmail.com`, create or verify the Supabase Auth user, run migrations 001-003, and promote the profile:
+
+```sql
+update public.profiles
+set role = 'admin', updated_at = now()
+where email = 'pazhanivel680@gmail.com';
+```
+
+Verify:
+
+```sql
+select
+  au.id,
+  au.email,
+  au.email_confirmed_at,
+  p.full_name,
+  p.role
+from auth.users au
+left join public.profiles p on p.id = au.id
+where au.email = 'pazhanivel680@gmail.com';
+```
+
+Expected result:
+
+- `email_confirmed_at` is populated if email confirmation is complete.
+- `full_name` is populated.
+- `role` is `admin`.
+
+## 6. Gender and Eligibility
+
+Gender eligibility is stored on scholarship records using:
+
+- `All genders`
+- `Women only`
+- `Men only`
+- `Transgender-specific`
+- `Other officially defined eligibility`
+
+Student gender choices are stored in `student_details.gender`.
+
+The rule-based eligibility engine:
+
+- Marks a women-only scholarship as passed for a female student.
+- Marks it ineligible for a male student.
+- Treats missing or `Prefer not to say` gender as incomplete rather than eligible.
+- Applies no gender requirement for all-gender scholarships.
+
+The FastAPI recommender repeats mandatory gender filtering and excludes gender-ineligible scholarships from ranked results.
+
+The recommender is transparent and rule-based. It is not a trained machine learning model.
+
+## 7. Scholarship Seed
+
+The seed script contains a curated Indian scholarship collection and uses official/public provider URLs where available.
+
+Unverified or unavailable fields are stored as null or date-not-verified instead of invented values.
+
+Key seed fields include:
+
+- Name and provider
+- Category and scholarship type
+- Award amount
+- Minimum CGPA
+- Maximum family income
+- Gender eligibility
+- Eligible courses
+- Eligible academic years
+- Eligible states
+- Eligible institutions
+- Community criteria
+- Disability eligibility
+- Required documents
+- Opening and deadline dates
+- Official source URL
+- Official application URL
+- Last verified date
+- Active status
+- Seed status
+
+Existing administrator edits are protected for seed records when the seed script is rerun, except seed metadata fields continue to maintain the intended seed behavior.
+
+## 8. Recommendation Integration
+
+The architecture is:
+
+```text
+React Native
+  -> Express authenticated endpoint
+  -> FastAPI recommendation service
+  -> Express
+  -> React Native
+```
+
+The Express `/recommendations` endpoint:
+
+- Validates the student JWT.
+- Loads the authenticated profile and student details.
+- Loads active scholarships.
+- Sends profile and scholarship data to FastAPI.
+- Returns ranking and factor explanations.
+
+The student dashboard calls `/recommendations` and refreshes its list on profile/session changes.
+
+## 9. Chatbot Integration
+
+The chatbot uses backend retrieval over:
+
+- Active scholarship records
+- The authenticated student's profile and application context where authorized
+
+The backend:
+
+- Validates the JWT.
+- Checks that the profile role is `student`.
+- Retrieves authorized Supabase context.
+- Sends context to Gemini from the server.
+- Returns answer, scholarship names, and source URLs.
+- Persists user and assistant messages only for the authenticated student.
+
+Gemini credentials remain server-side.
+
+## 10. Verification Completed
 
 | Check | Result |
 |---|---|
 | Frontend TypeScript compilation | Passed |
 | Backend TypeScript build | Passed |
 | ML Python syntax compilation | Passed |
-| Backend health endpoint | Running at `http://localhost:4000` |
-| Expo Metro/web response | HTTP 200 at `http://localhost:8081` |
-| Expo dependency compatibility | Packages are up to date |
-| ML health endpoint | Running at `http://127.0.0.1:8000` |
-| Expo tunnel | Started successfully |
+| Express health endpoint | Passed |
+| ML health endpoint | Passed |
+| Expo Metro/web response | Passed |
+| Expo dependency compatibility | Passed |
+| Women-only recommendation filtering | Passed |
 
-## 4. What Works Now
+The ML gender test confirmed that a male student was excluded from a women-only recommendation and only a gender-neutral scholarship was returned.
 
-- Expo web and Android development servers can start.
-- Expo Go can connect through the LAN or tunnel.
-- Frontend TypeScript routes compile.
-- Student login registration UI can reach the demo student flow.
-- Student dashboard, discover, applications, documents, profile, and chatbot screens exist.
-- Document selection is implemented through Expo.
-- Backend can run and expose health, scholarship, admin-statistics, and chat endpoints.
-- The ML service can filter and rank scholarships through a weighted scoring API.
-- Supabase schema and RLS migration are prepared for deployment.
+## 11. Known Remaining Work
 
-## 5. Demo-Only Behavior
+The following work still requires live Supabase and runtime testing:
 
-The following areas use local UI behavior or mock records rather than real Supabase records:
+1. Deploy migrations and seed data.
+2. Backfill existing auth users.
+3. Promote the real admin account.
+4. Test student registration from a clean account.
+5. Test login session restoration after app restart.
+6. Test role guards with real student and admin sessions.
+7. Test RLS with separate student and admin sessions.
+8. Test Storage signed URLs and private document access.
+9. Test document replacement and verification.
+10. Test application document attachment and submit behavior.
+11. Test application status-history writes.
+12. Test admin application review for real rows.
+13. Test scholarship CRUD through the real database.
+14. Test saved scholarships and notifications.
+15. Test Gemini chatbot with a real API key.
+16. Test Express-to-FastAPI networking on a phone.
+17. Add automated test suites.
+18. Add more complete admin student management and analytics.
 
-- Login bypasses authentication when Supabase is not configured.
-- Dashboard statistics are static.
-- Recommended scholarship cards use mock scholarship data.
-- Discover uses mock scholarship data.
-- Application history is represented by local demo records.
-- Uploaded document state is stored only in component state.
-- Profile state is stored only in component state.
-- Chatbot responses are generated locally by the frontend for demo interactions.
-- Admin dashboard values are static.
+## 12. Known Source-Level Risks
 
-These areas should not be considered production data flows yet.
+- RLS operations should be tested with real authenticated sessions; SQL Editor execution can hide permission issues.
+- Some frontend Supabase queries assume migration 003 columns already exist.
+- The profile session guard can block access until `profiles` and `student_details` rows exist.
+- The backend currently uses the Supabase service-role client for some operations and must remain server-side.
+- The backend chat fallback does not call Gemini when no key is configured.
+- The seed script contains 15 curated entries, but every live deadline and award must still be verified from the official source before production use.
+- Admin application review should add status-history records and enforce a server-side transition workflow.
+- ML and Express services must be reachable on the phone/network where required.
 
-## 6. Implemented but Not Fully Integrated
+## 13. Environment and Running
 
-- Supabase authentication screens exist but require real Supabase configuration and testing.
-- Profile CRUD is not yet backed by the `student_details` table.
-- Scholarship CRUD UI is not yet implemented.
-- Admin student-management and application-review screens are not yet implemented.
-- Uploaded documents are not yet persisted to Supabase Storage or `student_documents`.
-- Applications are not yet persisted or submitted through Supabase.
-- Saved scholarships are not yet implemented as database operations.
-- Notifications are not yet implemented in the UI.
-- Chat history is not persisted to `chatbot_messages`.
-- Frontend chatbot UI is not yet connected to the backend or Supabase Edge Function.
-- Backend routes do not yet authenticate JWT roles or perform complete CRUD authorization.
-- The frontend does not currently call the ML `/recommend` endpoint.
-- The backend does not expose complete application or document management APIs.
-
-## 7. Security and Configuration Findings
-
-### Credential Handling
-
-- Frontend environment variables are public by design.
-- The frontend `.env.example` originally contained a project-specific Supabase publishable key; it has been replaced with placeholders.
-- Supabase service-role and Gemini keys are intended to remain server-side.
-- The application does not expose private keys in the frontend code.
-
-### Database Security
-
-- RLS has been enabled for profiles and sensitive student data.
-- Storage uses a private bucket.
-- The admin policy depends on `profiles.role`.
-- Admin promotion must not be exposed through normal registration.
-- Before production use, policies should be tested with separate student and admin Supabase sessions.
-
-### Important Policy Review
-
-- The profile update policy compares the updated role against the current profile role.
-- The application policy allows all application operations for the owning student or an admin.
-- Server-side application status transitions should be constrained by role and workflow rules.
-- A submitted application should preserve an immutable submitted snapshot.
-
-## 8. Remaining Work for a Full MVP
-
-1. Deploy the migration and seed data to a Supabase project.
-2. Connect and test Supabase registration, login, logout, and password reset.
-3. Replace demo login with session-aware routing.
-4. Add profile CRUD with completion calculation.
-5. Add scholarship CRUD for the admin role.
-6. Add document upload, signed URLs, replacement, deletion, and verification status.
-7. Connect Discover and recommendations to live scholarship records.
-8. Connect the rule-based eligibility engine to complete profile fields.
-9. Connect frontend recommendation UI to the FastAPI service.
-10. Add draft, submit, review, reject, approve, and document-request workflows.
-11. Add application duplicate prevention and submitted snapshots.
-12. Connect chatbot UI to the backend or Supabase Edge Function.
-13. Add chat history persistence and retrieval.
-14. Add admin student search and application review screens.
-15. Add error boundaries, offline handling, skeleton states, and stronger confirmation flows.
-16. Add automated tests for eligibility, authorization, API operations, and navigation.
-
-## 9. Main Current Limitations
-
-- The app is an MVP UI with several screens still backed by mock/component state.
-- Supabase tables are created but not all frontend operations are connected.
-- Backend CRUD coverage is incomplete.
-- No automated test suite is currently present.
-- The ML service is a transparent rule-based recommender, not a trained ML model.
-- Chatbot responses are local demo replies until the secure AI endpoint is configured and called.
-- No production deployment configuration is included.
-
-## 10. Run Commands
-
-### Frontend
+Frontend:
 
 ```powershell
 cd D:\Hack\frontend
 npx expo start --clear
 ```
 
-For a public Expo tunnel:
-
-```powershell
-cd D:\Hack\frontend
-npx expo start --clear --tunnel
-```
-
-### Backend
+Backend:
 
 ```powershell
 cd D:\Hack\backend
 npm run dev
 ```
 
-### ML
+ML:
 
 ```powershell
 cd D:\Hack\ml
@@ -229,16 +448,17 @@ cd D:\Hack\ml
 python -m uvicorn main:app --host 0.0.0.0 --port 8000
 ```
 
-## 11. Architecture Summary
+## 14. Overall Assessment
 
-```text
-D:\Hack
-├── frontend/   Expo, React Native, Expo Router, Supabase client
-├── backend/    Express API, Supabase migrations, RLS, Edge Function
-├── ml/         FastAPI weighted recommendation service
-└── README.md
-```
+ScholarAI now has a substantial MVP implementation beyond static mock screens:
 
-## 12. Overall Assessment
+- Real Supabase authentication and profile architecture
+- Role-separated login and route guards
+- Database-backed discovery and admin CRUD
+- Private document storage
+- Database-backed applications
+- Gender-aware eligibility and recommendation filtering
+- Authenticated Gemini chat history
+- Express-to-FastAPI recommendation integration
 
-The project has a usable frontend scaffold and a strong foundation for the database, backend, security, and recommendation architecture. The next major milestone is replacing mock/component-state operations with real Supabase-backed CRUD and authorization flows. The most important work currently is authentication integration, profile and document persistence, application workflow persistence, and connecting all user-facing modules to the prepared backend and database.
+The next milestone is successful Supabase deployment and live end-to-end testing from real student and administrator accounts.

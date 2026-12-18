@@ -12,6 +12,7 @@ class Profile(BaseModel):
     department: Optional[str] = None
     state: Optional[str] = None
     interests: List[str] = []
+    gender: Optional[str] = None
 
 
 class Scholarship(BaseModel):
@@ -23,6 +24,7 @@ class Scholarship(BaseModel):
     state: Optional[str] = None
     minimum_cgpa: Optional[float] = None
     maximum_income: Optional[float] = None
+    gender_eligibility: str = "All genders"
 
 
 class RecommendationRequest(BaseModel):
@@ -47,6 +49,16 @@ def recommend(request: RecommendationRequest):
     profile = request.profile
 
     for scholarship in request.scholarships:
+        gender_requirement = scholarship.gender_eligibility
+        if gender_requirement != "All genders":
+            if not profile.gender or profile.gender == "Prefer not to say":
+                continue
+            if gender_requirement == "Women only" and profile.gender != "Female":
+                continue
+            if gender_requirement == "Men only" and profile.gender != "Male":
+                continue
+            if gender_requirement == "Transgender-specific" and profile.gender != "Transgender":
+                continue
         if profile.cgpa is not None and scholarship.minimum_cgpa is not None:
             if profile.cgpa < scholarship.minimum_cgpa:
                 continue

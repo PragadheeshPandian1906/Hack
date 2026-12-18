@@ -16,10 +16,40 @@ ScholarAI is a mobile-first scholarship eligibility and application platform usi
 ## 1. Configure Supabase
 
 1. Create a Supabase project.
-2. Run `backend/supabase/migrations/001_initial_schema.sql` in the Supabase SQL editor.
-3. Optionally run `backend/supabase/seed.sql`.
+2. Run the migrations in order:
+   - `001_initial_schema.sql`
+   - `002_auth_profile_trigger.sql`
+   - `003_scholarship_gender_and_history.sql`
+3. Run `backend/supabase/seed.sql` once or after scholarship seed updates. It uses idempotent upserts and does not delete existing scholarship records.
 4. Copy the project URL and anon key into `frontend/.env`.
 5. Add server secrets to `backend/.env`; never place the service-role or Gemini key in the frontend.
+
+### Verify and promote the administrator
+
+Create `pazhanivel680@gmail.com` in Supabase **Authentication → Users → Add user**.
+Then verify the account and profile:
+
+```sql
+select
+  au.id as auth_id,
+  au.email,
+  au.email_confirmed_at,
+  p.full_name,
+  p.role
+from auth.users au
+left join public.profiles p on p.id = au.id
+where au.email = 'pazhanivel680@gmail.com';
+```
+
+If a profile row exists, promote it securely:
+
+```sql
+update public.profiles
+set role = 'admin', updated_at = now()
+where email = 'pazhanivel680@gmail.com';
+```
+
+If no profile row exists, confirm migration `002_auth_profile_trigger.sql` ran successfully, then create the auth user again or use the profile trigger to initialize a new registration.
 
 Create `frontend/.env`:
 

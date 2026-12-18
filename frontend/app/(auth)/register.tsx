@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, TextInput, View, ScrollView } from 'react-native';
 import { router } from 'expo-router';
 import { supabase, isSupabaseConfigured } from '../../services/supabase';
+import { ensureStudentProfile } from '../../services/auth.service';
 
 export default function RegisterScreen() {
   const [name,setName] = useState('');
@@ -12,15 +13,24 @@ export default function RegisterScreen() {
   async function register() {
     if (!name || !email || password.length < 6) return Alert.alert('Check details','Name is required and password must have at least 6 characters.');
     setLoading(true);
-    if (!isSupabaseConfigured) {
+    if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
-      Alert.alert('Demo mode','Configure Supabase to enable real registration.',[{text:'Continue',onPress:()=>router.replace('/(student)')}]);
+      Alert.alert('Configuration required','Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
       return;
     }
-    const { data,error } = await supabase!.auth.signUp({email,password,options:{data:{full_name:name,role:'student'}}});
+    const { data,error } = await supabase.auth.signUp({email,password,options:{data:{full_name:name,role:'student'}}});
     setLoading(false);
     if (error) Alert.alert('Registration failed',error.message);
-    else if (data.session) router.replace('/(student)');
+    else if (data.session && data.user) {
+      try {
+        await ensureStudentProfile(data.user.id, name.trim(), email.trim());
+        router.replace('/(student)');
+      } catch (profileError: any) {
+        Alert.alert('Profile setup incomplete','Your account was created, but profile setup failed. Sign in and retry.',[
+          {text:'Sign in',onPress:()=>router.replace('/(auth)/login')}
+        ]);
+      }
+    }
     else Alert.alert('Verify your email','Check your inbox before signing in.');
   }
 

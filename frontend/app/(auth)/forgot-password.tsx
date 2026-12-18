@@ -7,7 +7,7 @@ export default function ForgotPassword() {
   const [email,setEmail]=useState('');
   async function reset(){
     if(!email) return Alert.alert('Required','Enter your email address.');
-    if(!isSupabaseConfigured) return Alert.alert('Demo mode','Supabase is not configured.');
+    if(!isSupabaseConfigured || !supabase) return Alert.alert('Configuration required','Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
     const {error}=await supabase!.auth.resetPasswordForEmail(email);
     if(error) Alert.alert('Could not send reset',error.message);
     else Alert.alert('Email sent','Check your inbox for the password reset link.');

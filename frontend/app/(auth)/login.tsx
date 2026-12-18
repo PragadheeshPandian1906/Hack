@@ -3,6 +3,7 @@ import { Alert, Pressable, StyleSheet, Text, TextInput, View } from 'react-nativ
 import { router } from 'expo-router';
 import { GraduationCap } from 'lucide-react-native';
 import { supabase, isSupabaseConfigured } from '../../services/supabase';
+import { fetchProfileAndRole } from '../../services/auth.service';
 
 export default function LoginScreen() {
   const [email, setEmail] = useState('');
@@ -12,15 +13,29 @@ export default function LoginScreen() {
   async function login() {
     if (!email || !password) return Alert.alert('Required', 'Enter your email and password.');
     setLoading(true);
-    if (!isSupabaseConfigured) {
-      router.replace('/(student)');
+    if (!isSupabaseConfigured || !supabase) {
       setLoading(false);
+      Alert.alert('Configuration required','Set EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY.');
       return;
     }
-    const { error } = await supabase!.auth.signInWithPassword({ email, password });
+    const { data,error } = await supabase.auth.signInWithPassword({ email, password });
     setLoading(false);
     if (error) Alert.alert('Login failed', error.message);
-    else router.replace('/(student)');
+    else if (!data.user) Alert.alert('Login failed','No authenticated user was returned.');
+    else {
+      try {
+        const profile = await fetchProfileAndRole(data.user.id);
+        if (profile.role !== 'student') {
+          await supabase.auth.signOut();
+          Alert.alert('Wrong login','This account is registered as an administrator. Use Admin login.');
+          return;
+        }
+        router.replace('/(student)');
+      } catch (profileError: any) {
+        await supabase.auth.signOut();
+        Alert.alert('Profile unavailable', profileError?.message || 'Your student profile could not be loaded.');
+      }
+    }
   }
 
   return (
@@ -33,6 +48,7 @@ export default function LoginScreen() {
       <Pressable style={styles.primary} onPress={login} disabled={loading}><Text style={styles.primaryText}>{loading ? 'Signing in...' : 'Sign in'}</Text></Pressable>
       <Pressable onPress={() => router.push('/(auth)/register')}><Text style={styles.link}>New student? Create an account</Text></Pressable>
       <Pressable onPress={() => router.push('/(auth)/forgot-password')}><Text style={styles.smallLink}>Forgot password?</Text></Pressable>
+      <Pressable onPress={() => router.push('/(auth)/admin-login')}><Text style={styles.smallLink}>Administrator login</Text></Pressable>
     </View>
   );
 }

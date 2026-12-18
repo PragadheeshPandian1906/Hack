@@ -1,7 +1,25 @@
 create extension if not exists "pgcrypto";
 
-create type application_status as enum ('Draft','Submitted','Under Review','Documents Required','Approved','Rejected');
-create type verification_status as enum ('Pending','Verified','Rejected');
+do $$
+begin
+  if not exists (
+    select 1
+    from pg_type t
+    join pg_namespace n on n.oid = t.typnamespace
+    where n.nspname = 'public' and t.typname = 'application_status'
+  ) then
+    create type application_status as enum ('Draft','Submitted','Under Review','Documents Required','Approved','Rejected');
+  end if;
+  if not exists (
+    select 1
+    from pg_type t
+    join pg_namespace n on n.oid = t.typnamespace
+    where n.nspname = 'public' and t.typname = 'verification_status'
+  ) then
+    create type verification_status as enum ('Pending','Verified','Rejected');
+  end if;
+end
+$$;
 
 create table if not exists profiles (
   id uuid primary key references auth.users(id) on delete cascade,
@@ -34,6 +52,7 @@ create table if not exists student_details (
   achievements text,
   sports_achievements text,
   extra_activities text,
+  gender text check (gender in ('Female','Male','Transgender','Prefer not to say','Other')),
   updated_at timestamptz not null default now()
 );
 
@@ -130,6 +149,20 @@ alter table notifications enable row level security;
 create or replace function is_admin() returns boolean language sql security definer stable as $$
   select exists(select 1 from profiles where id=auth.uid() and role='admin');
 $$;
+
+drop policy if exists "profiles own read" on profiles;
+drop policy if exists "profiles own insert" on profiles;
+drop policy if exists "profiles own update" on profiles;
+drop policy if exists "student details own" on student_details;
+drop policy if exists "scholarships public read" on scholarships;
+drop policy if exists "scholarships admin write" on scholarships;
+drop policy if exists "documents own" on student_documents;
+drop policy if exists "applications own" on applications;
+drop policy if exists "application documents own" on application_documents;
+drop policy if exists "saved own" on saved_scholarships;
+drop policy if exists "chat own" on chatbot_messages;
+drop policy if exists "notifications own" on notifications;
+drop policy if exists "students private documents" on storage.objects;
 
 create policy "profiles own read" on profiles for select using (id=auth.uid() or is_admin());
 create policy "profiles own insert" on profiles for insert with check (id=auth.uid() and role='student');

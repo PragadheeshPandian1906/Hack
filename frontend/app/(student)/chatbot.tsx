@@ -1,7 +1,9 @@
 import { useState } from 'react';
+import { useEffect } from 'react';
 import { ActivityIndicator,Pressable,ScrollView,StyleSheet,Text,TextInput,View } from 'react-native';
 import { ArrowLeft,Send } from 'lucide-react-native';
 import { router } from 'expo-router';
+import { supabase } from '../../services/supabase';
 
 export default function Chatbot(){
  const [message,setMessage]=useState('');
@@ -9,16 +11,42 @@ export default function Chatbot(){
  const [messages,setMessages]=useState<{role:'user'|'assistant',text:string}[]>([
   {role:'assistant',text:'Hi! I am ScholarAI Assistant. Ask me about eligibility, documents, deadlines or suitable scholarships.'}
  ]);
+ useEffect(()=>{void loadHistory()},[]);
+ async function authorizedRequest(path:string,options:RequestInit={}){
+  if(!supabase)throw new Error('Supabase is not configured.');
+  const {data}=await supabase.auth.getSession();
+  const token=data.session?.access_token;
+  if(!token)throw new Error('Please sign in again.');
+  const base=process.env.EXPO_PUBLIC_BACKEND_URL||'http://127.0.0.1:4000';
+  return fetch(`${base}${path}`,{...options,headers:{'Content-Type':'application/json',Authorization:`Bearer ${token}`,...options.headers}});
+ }
+ async function loadHistory(){
+  try{
+   const response=await authorizedRequest('/chat/history');
+   if(!response.ok)return;
+   const history=await response.json();
+   if(Array.isArray(history)&&history.length)setMessages(history.map((item:any)=>({role:item.role,text:item.message})));
+  }catch{}
+ }
+ async function clearChat(){
+  try{
+   const response=await authorizedRequest('/chat/history',{method:'DELETE'});
+   if(response.ok)setMessages([{role:'assistant',text:'Chat cleared. How can I help?'}]);
+  }catch{}
+ }
  async function send(){
   if(!message.trim()) return;
   const text=message.trim(); setMessages(v=>[...v,{role:'user',text}]); setMessage(''); setLoading(true);
-  await new Promise(r=>setTimeout(r,650));
-  const answer=text.toLowerCase().includes('document')?'The typical required documents are academic marksheets, income certificate, identity proof and bonafide certificate. Required documents vary by scholarship.':
-    text.toLowerCase().includes('deadline')?'The National Merit Scholarship deadline is January 31, 2027. The Women in Engineering Grant deadline is February 15, 2027.':
-    'Based on the available scholarship records, I recommend starting with National Merit Scholarship and checking its CGPA and income conditions. I can explain each condition in detail.';
-  setMessages(v=>[...v,{role:'assistant',text:answer}]); setLoading(false);
+  try{
+   const response=await authorizedRequest('/chat',{method:'POST',body:JSON.stringify({message:text})});
+   const payload=await response.json();
+   if(!response.ok)throw new Error(payload.error||'The assistant is unavailable.');
+   setMessages(v=>[...v,{role:'assistant',text:payload.answer||'The answer is unavailable.'}]);
+  }catch(error:any){
+   setMessages(v=>[...v,{role:'assistant',text:error?.message||'The assistant could not answer this question.'}]);
+  }finally{setLoading(false)}
  }
- return <View style={styles.page}><View style={styles.header}><Pressable style={styles.back} onPress={()=>router.back()}><ArrowLeft size={20} color="#172033"/></Pressable><View><Text style={styles.title}>ScholarAI Assistant</Text><Text style={styles.status}>Online</Text></View></View>
+ return <View style={styles.page}> <View style={styles.header}><Pressable style={styles.back} onPress={()=>router.back()}><ArrowLeft size={20} color="#172033"/></Pressable><View style={{flex:1}}><Text style={styles.title}>ScholarAI Assistant</Text><Text style={styles.status}>RAG assistant</Text></View><Pressable onPress={clearChat}><Text style={{color:'#4F46E5',fontWeight:'700'}}>Clear</Text></Pressable></View>
  <ScrollView style={styles.messages} contentContainerStyle={{paddingBottom:18}}>{messages.map((m,i)=><View key={i} style={[styles.bubble,m.role==='user'?styles.userBubble:styles.assistantBubble]}><Text style={[styles.message,m.role==='user'&&styles.userMessage]}>{m.text}</Text></View>)}
  {loading&&<View style={styles.loading}><ActivityIndicator size="small" color="#4F46E5"/></View>}</ScrollView>
  <View style={styles.composer}><TextInput style={styles.input} placeholder="Ask about scholarships..." value={message} onChangeText={setMessage} onSubmitEditing={send}/><Pressable style={styles.send} onPress={send}><Send size={19} color="#fff"/></Pressable></View></View>

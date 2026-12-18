@@ -9,6 +9,7 @@ export type Scholarship = {
   maximumIncome: number;
   description: string;
   requiredDocuments: string[];
+  genderEligibility?: 'All genders'|'Women only'|'Men only'|'Transgender-specific'|'Other officially defined eligibility';
 };
 
 export const mockScholarships: Scholarship[] = [
@@ -23,6 +24,7 @@ export const mockScholarships: Scholarship[] = [
     maximumIncome: 300000,
     description: 'Supports high-achieving undergraduate students from financially modest households.',
     requiredDocuments: ['Income Certificate', 'Academic Marksheet', 'Aadhaar / Identity Proof'],
+    genderEligibility: 'All genders',
   },
   {
     id: '2',
@@ -35,6 +37,7 @@ export const mockScholarships: Scholarship[] = [
     maximumIncome: 500000,
     description: 'Encourages women pursuing engineering and technology degrees.',
     requiredDocuments: ['Bonafide Certificate', 'Academic Marksheet', 'Bank Passbook'],
+    genderEligibility: 'Women only',
   },
   {
     id: '3',
@@ -47,5 +50,6 @@ export const mockScholarships: Scholarship[] = [
     maximumIncome: 450000,
     description: 'For students demonstrating outstanding achievement in recognized sports.',
     requiredDocuments: ['Sports Certificate', 'Academic Marksheet', 'Identity Proof'],
+    genderEligibility: 'All genders',
   },
 ];
