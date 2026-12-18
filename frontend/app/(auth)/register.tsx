@@ -20,7 +20,14 @@ export default function RegisterScreen() {
     }
     const { data,error } = await supabase.auth.signUp({email,password,options:{data:{full_name:name,role:'student'}}});
     setLoading(false);
-    if (error) Alert.alert('Registration failed',error.message);
+    if (error) {
+      const message = /rate limit|email rate limit/i.test(error.message)
+        ? 'Supabase has temporarily limited registration emails. Wait a few minutes, then retry. If email confirmation is not required, an administrator can disable email confirmation in Supabase Auth settings.'
+        : /already registered|already been registered|user already exists/i.test(error.message)
+          ? 'An account already exists with this email. Use Sign in or Forgot password.'
+          : error.message;
+      Alert.alert('Registration failed', message);
+    }
     else if (data.session && data.user) {
       try {
         await ensureStudentProfile(data.user.id, name.trim(), email.trim());
